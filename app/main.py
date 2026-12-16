@@ -1,9 +1,19 @@
+import hashlib
 import os
+import time
+from collections import deque
 from contextlib import asynccontextmanager
+from pathlib import Path
+from threading import Lock
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
 from psycopg.rows import dict_row
+from pydantic import BaseModel, Field
+
+from . import models
+from .documents import extract, split
 
 
 def db():
@@ -32,15 +42,6 @@ def health():
         return c.execute(
             "SELECT 'ok' AS status, vector_dims('[1,2]'::vector) AS dimensions"
         ).fetchone()
-
-
-import hashlib
-from pathlib import Path
-
-from fastapi import HTTPException, UploadFile
-
-from . import models
-from .documents import extract, split
 
 
 @app.post("/documents")
@@ -88,18 +89,10 @@ def delete(doc: int):
         return {"deleted": doc}
 
 
-import time
-from collections import deque
-from threading import Lock
-
-from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
-
-
 class Query(BaseModel):
     question: str = Field(min_length=1, max_length=600, pattern=r"\S")
     doc: int | None = None
-    hybrid: bool = True
+    hybrid: bool = False
 
 
 @app.post("/search")
@@ -132,13 +125,13 @@ def ask(q: Query):
         if hits
         else ("Недостаточно информации в документах.", {})
     )
-    return dict(
-        answer=answer,
-        sources=hits,
-        usage=usage,
-        model=models.model,
-        elapsed_ms=round((time.monotonic() - start) * 1000),
-    )
+    return {
+        "answer": answer,
+        "sources": hits,
+        "usage": usage,
+        "model": models.model,
+        "elapsed_ms": round((time.monotonic() - start) * 1000),
+    }
 
 
 @app.get("/")
@@ -148,7 +141,6 @@ def home():
 
 requests = deque()
 lock = Lock()
-from fastapi.responses import JSONResponse
 
 
 @app.middleware("http")

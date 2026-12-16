@@ -1,16 +1,239 @@
-<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atlas · Поиск по документам</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f8f8f4;color:#1b3935;font:16px/1.55 system-ui;display:grid;grid-template-columns:295px 1fr;min-height:100dvh}aside{background:#e6eee8;padding:32px 24px}strong{font: bold 32px Georgia}main{max-width:840px;width:100%;margin:auto;padding:6vw 32px}h1{font:normal clamp(34px,5vw,60px)/1.05 Georgia;letter-spacing:-1.8px}button,label{background:#15594e;color:white;border:0;border-radius:10px;padding:13px;cursor:pointer;font:inherit}label{display:block;text-align:center}button:hover,label:hover{background:#287567}form,article{background:white;padding:16px;border:1px solid #d2ddd4;border-radius:18px;margin:20px 0}textarea{border:0;resize:vertical;width:100%;font:inherit;padding:8px;min-height:88px}select{width:57%;padding:10px;border:0;background:#eef4ef;border-radius:10px}form div,aside div div{display:flex;align-items:center;justify-content:space-between;gap:8px}small,summary{color:#42746b}summary{cursor:pointer}p,details{white-space:pre-wrap;overflow-wrap:anywhere}aside div div{border-bottom:1px solid #cad7ce;overflow-wrap:anywhere;padding:10px 0}aside button{background:transparent;color:#345}button:disabled{opacity:.5} @media(max-width:720px){body{display:block}aside,main{padding:20px}aside p{margin:6px}}
-</style>
-<aside><strong>◈ Atlas</strong><p>Моя библиотека</p><label>＋ Добавить документ<input id="file" type="file" hidden accept=".txt,.md,.pdf"></label><small>PDF, TXT или MD · до 5 МБ</small><div id="list"></div></aside>
-<main><small>ATLAS &nbsp; / &nbsp; ПОИСК ПО ДОКУМЕНТАМ</small><h1>Что вы хотите узнать?</h1><p>Загрузите документ и задайте вопрос. Под ответом можно проверить найденные фрагменты.</p><section id="historyBox"></section>
-<form><textarea required maxlength="600" id="question" placeholder="Например, когда открывается служба поддержки?"></textarea><div><select aria-label="Документ" id="scope"></select><button id="send">Спросить ↑</button></div></form><p role="status" id="statusBox"></p></main>
-<script>
-const el=(tag,text)=>{let e=document.createElement(tag);e.textContent=text;return e}
-async function api(path,options){let r=await fetch(path,options),data=await r.json();if(!r.ok)throw Error(JSON.stringify(data.detail));return data}
-async function run(fn){statusBox.textContent='Обработка…';send.disabled=file.disabled=true;try{await fn();statusBox.textContent=''}catch(e){statusBox.textContent=e.message}finally{send.disabled=file.disabled=false}}
-async function refresh(){let docs=await api('/documents');list.replaceChildren();scope.replaceChildren(new Option('Все документы',''));for(let d of docs){let row=el('div',d.name),del=el('button','×');del.title='Удалить '+d.name;del.onclick=()=>confirm(del.title+'?')&&run(async()=>{await api('/documents/'+d.id,{method:'DELETE'});historyBox.replaceChildren();await refresh()});row.append(del);list.append(row);scope.add(new Option(d.name,d.id))}}
-file.onchange=()=>run(async()=>{let b=new FormData();b.append('file',file.files[0]);file.value='';let d=await api('/documents',{method:'POST',body:b});await refresh();scope.value=d.id})
-document.querySelector('form').onsubmit=e=>{e.preventDefault();run(async()=>{let q=question.value,r=await api('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,doc:Number(scope.value)||null})});let a=el('article','');a.append(el('b',q),el('p',r.answer));for(let s of r.sources){let d=el('details','');d.append(el('summary',s.name+' · стр. '+s.page),el('p',s.body));a.append(d)}a.append(el('small',r.model+' · '+r.elapsed_ms+' мс'));historyBox.append(a);question.value='';a.scrollIntoView()})}
-run(refresh)
-</script></html>
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Atlas · Поиск по документам</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f8f8f4;
+      color: #1b3935;
+      font: 16px/1.55 system-ui;
+      display: grid;
+      grid-template-columns: 295px 1fr;
+      min-height: 100dvh;
+    }
+    aside {
+      background: #e6eee8;
+      padding: 32px 24px;
+    }
+    strong {
+      font: bold 32px Georgia;
+    }
+    main {
+      max-width: 840px;
+      width: 100%;
+      margin: auto;
+      padding: 6vw 32px;
+    }
+    h1 {
+      font: normal clamp(34px, 5vw, 60px)/1.05 Georgia;
+      letter-spacing: -1.8px;
+    }
+    button,
+    label {
+      background: #15594e;
+      color: white;
+      border: 0;
+      border-radius: 10px;
+      padding: 13px;
+      cursor: pointer;
+      font: inherit;
+    }
+    label {
+      display: block;
+      text-align: center;
+    }
+    button:hover,
+    label:hover {
+      background: #287567;
+    }
+    form,
+    article {
+      background: white;
+      padding: 16px;
+      border: 1px solid #d2ddd4;
+      border-radius: 18px;
+      margin: 20px 0;
+    }
+    textarea {
+      border: 0;
+      resize: vertical;
+      width: 100%;
+      font: inherit;
+      padding: 8px;
+      min-height: 88px;
+    }
+    select {
+      width: 57%;
+      padding: 10px;
+      border: 0;
+      background: #eef4ef;
+      border-radius: 10px;
+    }
+    form div,
+    aside div div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    small,
+    summary {
+      color: #42746b;
+    }
+    summary {
+      cursor: pointer;
+    }
+    p,
+    details {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    aside div div {
+      border-bottom: 1px solid #cad7ce;
+      overflow-wrap: anywhere;
+      padding: 10px 0;
+    }
+    aside button {
+      background: transparent;
+      color: #345;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    @media (max-width: 720px) {
+      body {
+        display: block;
+      }
+      aside,
+      main {
+        padding: 20px;
+      }
+      aside p {
+        margin: 6px;
+      }
+    }
+  </style>
+  <aside>
+    <strong>◈ Atlas</strong>
+    <p>Моя библиотека</p>
+    <label
+      >＋ Добавить документ<input
+        id="file"
+        type="file"
+        hidden
+        accept=".txt,.md,.pdf" /></label
+    ><small>PDF, TXT или MD · до 5 МБ</small>
+    <div id="list"></div>
+  </aside>
+  <main>
+    <small>ATLAS &nbsp; / &nbsp; ПОИСК ПО ДОКУМЕНТАМ</small>
+    <h1>Что вы хотите узнать?</h1>
+    <p>
+      Загрузите документ и задайте вопрос. Под ответом можно проверить найденные
+      фрагменты.
+    </p>
+    <section id="historyBox"></section>
+    <form>
+      <textarea
+        required
+        maxlength="600"
+        id="question"
+        placeholder="Например, когда открывается служба поддержки?"
+      ></textarea>
+      <div>
+        <select aria-label="Документ" id="scope"></select
+        ><button id="send">Спросить ↑</button>
+      </div>
+    </form>
+    <p role="status" id="statusBox"></p>
+  </main>
+  <script>
+    const el = (tag, text) => {
+      let e = document.createElement(tag);
+      e.textContent = text;
+      return e;
+    };
+    async function api(path, options) {
+      let r = await fetch(path, options),
+        data = await r.json();
+      if (!r.ok) throw Error(JSON.stringify(data.detail));
+      return data;
+    }
+    async function run(fn) {
+      statusBox.textContent = "Обработка…";
+      send.disabled = file.disabled = true;
+      try {
+        await fn();
+        statusBox.textContent = "";
+      } catch (e) {
+        statusBox.textContent = e.message;
+      } finally {
+        send.disabled = file.disabled = false;
+      }
+    }
+    async function refresh() {
+      let docs = await api("/documents");
+      list.replaceChildren();
+      scope.replaceChildren(new Option("Все документы", ""));
+      for (let d of docs) {
+        let row = el("div", d.name),
+          del = el("button", "×");
+        del.title = "Удалить " + d.name;
+        del.onclick = () =>
+          confirm(del.title + "?") &&
+          run(async () => {
+            await api("/documents/" + d.id, { method: "DELETE" });
+            historyBox.replaceChildren();
+            await refresh();
+          });
+        row.append(del);
+        list.append(row);
+        scope.add(new Option(d.name, d.id));
+      }
+    }
+    file.onchange = () =>
+      run(async () => {
+        let b = new FormData();
+        b.append("file", file.files[0]);
+        file.value = "";
+        let d = await api("/documents", { method: "POST", body: b });
+        await refresh();
+        scope.value = d.id;
+      });
+    document.querySelector("form").onsubmit = (e) => {
+      e.preventDefault();
+      run(async () => {
+        let q = question.value,
+          r = await api("/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              question: q,
+              doc: Number(scope.value) || null,
+            }),
+          });
+        let a = el("article", "");
+        a.append(el("b", q), el("p", r.answer));
+        for (let s of r.sources) {
+          let d = el("details", "");
+          d.append(
+            el("summary", s.name + " · стр. " + s.page),
+            el("p", s.body),
+          );
+          a.append(d);
+        }
+        a.append(el("small", r.model + " · " + r.elapsed_ms + " мс"));
+        historyBox.append(a);
+        question.value = "";
+        a.scrollIntoView();
+      });
+    };
+    run(refresh);
+  </script>
+</html>

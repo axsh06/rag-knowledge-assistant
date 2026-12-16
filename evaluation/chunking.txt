@@ -1,0 +1,6 @@
+100 chars, 6 chunks, phrase rerank=False, full fact in first hit: 28/30
+100 chars, 6 chunks, phrase rerank=True, full fact in first hit: 28/30
+200 chars, 2 chunks, phrase rerank=False, full fact in first hit: 27/30
+200 chars, 2 chunks, phrase rerank=True, full fact in first hit: 27/30
+500 chars, 1 chunks, phrase rerank=False, full fact in first hit: 30/30
+500 chars, 1 chunks, phrase rerank=True, full fact in first hit: 30/30

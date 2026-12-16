@@ -36,3 +36,38 @@ def test_upload(monkeypatch):
         doc = client.post("/documents", files=files).json()["id"]
         assert client.post("/documents", files=files).json()["id"] == doc
         assert client.delete(f"/documents/{doc}").is_success
+
+
+def test_search_and_abstention(monkeypatch):
+    from app import models
+
+    monkeypatch.setattr(models, "encoder", "test-search")
+    monkeypatch.setattr(
+        models,
+        "embed",
+        lambda texts: ["[0,1]" if s == "unknown" else "[1,0]" for s in texts],
+    )
+    monkeypatch.setattr(models, "answer", lambda q, h: ("answer", {}))
+    with TestClient(app) as client:
+        doc = client.post(
+            "/documents", files={"file": ("manual.txt", b"example text")}
+        ).json()["id"]
+        try:
+            for hybrid in [True, False]:
+                result = client.post(
+                    "/ask", json={"question": "example", "doc": doc, "hybrid": hybrid}
+                ).json()
+                assert result["sources"][0]["body"] == "example text"
+                assert result["answer"] == "answer"
+            assert (
+                client.post("/ask", json={"question": "unknown", "doc": doc}).json()[
+                    "sources"
+                ]
+                == []
+            )
+            assert (
+                client.post("/search", json={"question": "example", "doc": -1}).json()
+                == []
+            )
+        finally:
+            client.delete(f"/documents/{doc}")
