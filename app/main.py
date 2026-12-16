@@ -1,8 +1,9 @@
 import os
 from contextlib import asynccontextmanager
+
 import psycopg
-from psycopg.rows import dict_row
 from fastapi import FastAPI
+from psycopg.rows import dict_row
 
 
 def db():
@@ -33,11 +34,13 @@ def health():
         ).fetchone()
 
 
-from pathlib import Path
 import hashlib
-from fastapi import UploadFile, HTTPException
-from .documents import extract, split
+from pathlib import Path
+
+from fastapi import HTTPException, UploadFile
+
 from . import models
+from .documents import extract, split
 
 
 @app.post("/documents")
@@ -83,3 +86,81 @@ def delete(doc: int):
         if not c.execute("DELETE FROM documents WHERE id=%s", (doc,)).rowcount:
             raise HTTPException(404)
         return {"deleted": doc}
+
+
+import time
+from collections import deque
+from threading import Lock
+
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+
+class Query(BaseModel):
+    question: str = Field(min_length=1, max_length=600, pattern=r"\S")
+    doc: int | None = None
+    hybrid: bool = True
+
+
+@app.post("/search")
+def search(q: Query):
+    vector = models.embed([q.question])[0]
+    with db() as c:
+        return c.execute(
+            """
+        WITH candidates AS MATERIALIZED (
+          SELECT chunks.id,doc,name,page,body,embedding FROM chunks JOIN documents ON documents.id=doc
+          WHERE encoder=%s AND (%s::int IS NULL OR doc=%s)
+        ), scores AS (
+          SELECT id,doc,name,page,body,1-(embedding <=> %s::vector) similarity,
+          ts_rank_cd(to_tsvector('simple',body),plainto_tsquery('simple',%s)) lexical
+          FROM candidates
+        )
+        SELECT *, similarity + CASE WHEN %s THEN least(lexical,0.25) ELSE 0 END score
+        FROM scores ORDER BY score DESC,id LIMIT 5
+        """,
+            (models.encoder, q.doc, q.doc, vector, q.question, q.hybrid),
+        ).fetchall()
+
+
+@app.post("/ask")
+def ask(q: Query):
+    start = time.monotonic()
+    hits = [h for h in search(q) if h["score"] >= 0.32][:3]
+    answer, usage = (
+        models.answer(q.question, hits)
+        if hits
+        else ("Недостаточно информации в документах.", {})
+    )
+    return dict(
+        answer=answer,
+        sources=hits,
+        usage=usage,
+        model=models.model,
+        elapsed_ms=round((time.monotonic() - start) * 1000),
+    )
+
+
+@app.get("/")
+def home():
+    return FileResponse(Path(__file__).with_name("index.html"))
+
+
+requests = deque()
+lock = Lock()
+from fastapi.responses import JSONResponse
+
+
+@app.middleware("http")
+async def throttle(request, call_next):
+    if request.method == "POST":
+        if int(request.headers.get("content-length", 0)) > 5100000:
+            return JSONResponse({"detail": "File too large"}, 413)
+        with lock:
+            now = time.monotonic()
+            while requests and requests[0] < now - 60:
+                requests.popleft()
+            if len(requests) >= 60:
+                return JSONResponse({"detail": "Try again in one minute"}, 429)
+            requests.append(now)
+    return await call_next(request)
