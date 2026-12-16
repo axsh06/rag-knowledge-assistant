@@ -84,3 +84,22 @@ CI uses a real PostgreSQL instance and simulated model calls. The evaluation scr
 | Missing information | 3 of 3 abstentions |
 
 These are small synthetic regression fixtures. A matching number does not guarantee fluent or correct translation. In one Russian query about a Kazakh lunch menu, the answer retained the correct price but used Kazakh. The [chunking experiment](evaluation/chunking-v2.txt) compares three passage lengths on a single paragraph. The largest chunk contains the whole input. Original [v1 results](evaluation/results.json) are retained for comparison.
+
+## Independent cloud server
+
+The optional cloud stack uses a Linux host with Docker Compose, a DNS name pointing to the host and inbound TCP ports 80 and 443. Caddy terminates HTTPS. PostgreSQL and Ollama have no published host ports. Allow enough RAM for both models and storage for model downloads, the database and backups. Initial startup pulls the model weights. No Mac service or tunnel is involved.
+
+On a fresh server, run the following from the repository root. Keep the generated password across updates. The first line refuses to overwrite an existing environment file.
+
+```sh
+(umask 077; set -C; printf 'DOMAIN=%s\nDB_PASSWORD=%s\n' 'atlas.example.org' "$(openssl rand -hex 32)" > .env.cloud)
+# Replace atlas.example.org in .env.cloud with your real DNS name.
+docker compose --env-file .env.cloud -f compose.cloud.yaml up -d --build
+docker compose --env-file .env.cloud -f compose.cloud.yaml ps -a
+```
+
+The prepare service should exit with code 0. Confirm HTTPS at /health and run the sample from a new account. Public mode restricts uploads to TXT and Markdown up to 16 KB. Accounts start empty. Private local data is never uploaded automatically. Named volumes survive container replacement. Do not use down -v unless you intend to erase data. Store periodic database dumps securely off the server.
+
+```sh
+(umask 077; docker compose --env-file .env.cloud -f compose.cloud.yaml exec -T db pg_dump -U postgres -Fc postgres > "atlas-$(date +%Y%m%d-%H%M%S).dump")
+```
