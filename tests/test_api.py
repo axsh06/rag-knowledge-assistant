@@ -1,9 +1,17 @@
 from fastapi.testclient import TestClient
 from app.main import app
+import secrets
+
+
+def register(client):
+    creds = {"login": secrets.token_hex(6), "password": secrets.token_hex(10)}
+    assert client.post("/auth/register", json=creds).is_success
+    return creds
 
 
 def test_health():
     with TestClient(app) as client:
+        register(client)
         assert client.get("/health").json()["status"] == "ok"
 
 
@@ -23,6 +31,7 @@ def test_upload(monkeypatch):
     monkeypatch.setattr(models, "encoder", "test")
     monkeypatch.setattr(models, "embed", lambda texts: ["[1,0]"] * len(texts))
     with TestClient(app) as client:
+        register(client)
         for name, data, status in [
             ("a.exe", b"a", 415),
             ("a.txt", b"", 422),
@@ -51,6 +60,7 @@ def test_search_and_abstention(monkeypatch):
         models, "answer", lambda q, h: ("example" if q == "example" else "Англия", {})
     )
     with TestClient(app) as client:
+        register(client)
         doc = client.post(
             "/documents", files={"file": ("manual.txt", b"example text")}
         ).json()["id"]
@@ -77,3 +87,37 @@ def test_search_and_abstention(monkeypatch):
             )
         finally:
             client.delete(f"/documents/{doc}")
+
+
+def test_private_workspaces(monkeypatch):
+    from app import models
+
+    monkeypatch.setattr(models, "embed", lambda texts: ["[1,0]"] * len(texts))
+    monkeypatch.setattr(
+        models, "answer", lambda q, h: ("private", {"total_tokens": 17})
+    )
+    with TestClient(app) as c:
+        assert c.get("/documents").status_code == 401
+        first = register(c)
+        files = {"file": ("private.txt", b"private")}
+        doc = c.post("/documents", files=files).json()["id"]
+        thread = c.post("/ask", json={"question": "private"}).json()["thread"]
+        assert c.get("/profile").json()["tokens"] == 17
+        c.delete("/session")
+        assert c.get("/history").status_code == 401
+        register(c)
+        assert c.get("/history").json() == c.get("/documents").json() == []
+        assert c.post("/search", json={"question": "private", "doc": doc}).json() == []
+        assert c.delete(f"/documents/{doc}").status_code == 404
+        assert c.post("/documents", files=files).json()["id"] != doc
+        c.delete("/history/" + thread)
+        assert (
+            c.post(
+                "/auth/login", json={**first, "password": "wrong-password"}
+            ).status_code
+            == 401
+        )
+        assert c.post("/auth/login", json=first).is_success
+        assert c.get("/history").json()[0]["thread"] == thread
+        c.delete("/history/" + thread)
+        assert c.get("/history").json() == []
