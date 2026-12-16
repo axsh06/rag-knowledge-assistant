@@ -1,10 +1,14 @@
 """Run from repository root with python -m evaluation.benchmark."""
 
-from app.main import Query, db, search, ask, upload, delete, models
+import json
+import statistics
+import time
+from io import BytesIO
+
 from fastapi import UploadFile
 from reportlab.pdfgen.canvas import Canvas
-from io import BytesIO
-import json, time, statistics
+
+from app.main import Query, ask, db, delete, models, search, upload
 
 cases = [
     ("Support desk", "opens at 9 AM", "customer service", "9 AM"),
@@ -20,7 +24,25 @@ cases = [
 ]
 
 
-def run():
+from contextlib import contextmanager
+from uuid import uuid4
+
+
+@contextmanager
+def temporary_account():
+    with db() as c:
+        owner = c.execute(
+            "INSERT INTO accounts(login,salt,password_hash) VALUES(%s,%s,%s) RETURNING id",
+            (str(uuid4()), b"", b""),
+        ).fetchone()["id"]
+    try:
+        yield owner
+    finally:
+        with db() as c:
+            c.execute("DELETE FROM accounts WHERE id=%s", (owner,))
+
+
+def run(owner):
     f = BytesIO()
     pdf = Canvas(f, invariant=True)
     for name, fact, _, _ in cases:
@@ -28,15 +50,7 @@ def run():
         pdf.showPage()
     pdf.save()
     f.seek(0)
-    import hashlib
-
-    with db() as c:
-        if c.execute(
-            "SELECT id FROM documents WHERE digest=%s",
-            (hashlib.sha256(f.getvalue()).hexdigest(),),
-        ).fetchone():
-            raise RuntimeError("Fixture already present")
-    doc = upload(UploadFile(f, filename="benchmark.pdf"))["id"]
+    doc = upload(UploadFile(f, filename="benchmark.pdf"), owner)["id"]
     try:
         report = {"encoder": models.encoder, "model": models.model, "questions": 30}
         for hybrid in [False, True]:
@@ -49,7 +63,7 @@ def run():
                     "Tell me about " + name.lower(),
                 ]:
                     start = time.monotonic()
-                    hits = search(Query(question=q, doc=doc, hybrid=hybrid))
+                    hits = search(Query(question=q, doc=doc, hybrid=hybrid), owner)
                     times.append(time.monotonic() - start)
                     ranks.append(
                         next((i for i, h in enumerate(hits, 1) if h["page"] == page), 0)
@@ -63,8 +77,11 @@ def run():
         for name, _, _, expected in cases:
             a = ask(
                 Query(
-                    question="What does the document say about " + name + "?", doc=doc
-                )
+                    question="What does the document say about " + name + "?",
+                    doc=doc,
+                    lang="en",
+                ),
+                owner,
             )
             results.append(
                 {
@@ -79,8 +96,9 @@ def run():
         report["generation"] = results
         print(json.dumps(report, indent=2))
     finally:
-        delete(doc)
+        delete(doc, owner)
 
 
 if __name__ == "__main__":
-    run()
+    with temporary_account() as uid:
+        run(uid)

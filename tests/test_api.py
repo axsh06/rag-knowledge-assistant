@@ -1,6 +1,8 @@
-from fastapi.testclient import TestClient
-from app.main import app
 import secrets
+
+from fastapi.testclient import TestClient
+
+from app.main import app
 
 
 def register(client):
@@ -16,9 +18,11 @@ def test_health():
 
 
 def test_upload(monkeypatch):
-    from app import models
     from io import BytesIO
+
     from reportlab.pdfgen.canvas import Canvas
+
+    from app import models
     from app.documents import extract
 
     buf = BytesIO()
@@ -57,7 +61,9 @@ def test_search_and_abstention(monkeypatch):
         lambda texts: ["[0,1]" if s == "unknown" else "[1,0]" for s in texts],
     )
     monkeypatch.setattr(
-        models, "answer", lambda q, h: ("example" if q == "example" else "Англия", {})
+        models,
+        "answer",
+        lambda q, h, lang: ("example" if q == "example" else "England", {}),
     )
     with TestClient(app) as client:
         register(client)
@@ -94,7 +100,7 @@ def test_private_workspaces(monkeypatch):
 
     monkeypatch.setattr(models, "embed", lambda texts: ["[1,0]"] * len(texts))
     monkeypatch.setattr(
-        models, "answer", lambda q, h: ("private", {"total_tokens": 17})
+        models, "answer", lambda q, h, lang: ("private", {"total_tokens": 17})
     )
     with TestClient(app) as c:
         assert c.get("/documents").status_code == 401
@@ -121,3 +127,49 @@ def test_private_workspaces(monkeypatch):
         assert c.get("/history").json()[0]["thread"] == thread
         c.delete("/history/" + thread)
         assert c.get("/history").json() == []
+
+
+def test_multilingual_history(monkeypatch):
+    from app import models
+
+    monkeypatch.setattr(models, "embed", lambda texts: ["[1,0]"] * len(texts))
+    monkeypatch.setattr(
+        models,
+        "answer",
+        lambda q, h, lang: ("Insufficient evidence", {"total_tokens": 10}),
+    )
+    with TestClient(app) as c:
+        register(c)
+        c.post("/documents", files={"file": ("test.txt", b"Hello")})
+        thread = None
+        for lang, prefix in [
+            ("ru", "Недостаточно"),
+            ("kk", "Құжаттарда"),
+            ("en", "Insufficient"),
+        ]:
+            a = c.post(
+                "/ask", json={"lang": lang, "question": "test", "thread": thread}
+            ).json()
+            assert a["answer"].startswith(prefix)
+            thread = a["thread"]
+        profile = c.get("/profile").json()
+        assert (profile["chats"], profile["questions"], profile["tokens"]) == (1, 3, 30)
+        assert (
+            c.post("/ask", json={"lang": "xx", "question": "test"}).status_code == 422
+        )
+        assert (
+            c.post(
+                "/ask",
+                json={"question": "test"},
+                headers={"Sec-Fetch-Site": "cross-site"},
+            ).status_code
+            == 403
+        )
+
+
+def test_demo_limits(monkeypatch):
+    monkeypatch.setenv("PUBLIC", "1")
+    with TestClient(app, base_url="https://testserver") as c:
+        register(c)
+        for name, data in [("test.pdf", b"pdf"), ("test.md", b"x" * 16001)]:
+            assert c.post("/documents", files={"file": (name, data)}).status_code == 413

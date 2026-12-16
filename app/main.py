@@ -1,19 +1,19 @@
 import hashlib
-import secrets
-from uuid import UUID, uuid4
-from psycopg.types.json import Jsonb
 import os
 import re
+import secrets
 import time
 from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Lock
+from uuid import UUID, uuid4
 
 import psycopg
-from fastapi import Depends, Request, Response, FastAPI, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from . import models
@@ -22,8 +22,9 @@ from .documents import extract, split
 
 def db():
     host = os.getenv("DB_HOST", "localhost:55439")
+    password = os.getenv("DB_PASSWORD", "localdemo")
     return psycopg.connect(
-        f"postgresql://postgres:localdemo@{host}/postgres",
+        f"postgresql://postgres:{password}@{host}/postgres",
         row_factory=dict_row,
         connect_timeout=4,
     )
@@ -150,6 +151,10 @@ def forget(thread: UUID, owner: int = Depends(user)):
 def upload(file: UploadFile, owner: int = Depends(user)):
     data = file.file.read(5000001)
     name = Path(file.filename or "untitled").name[:240]
+    if os.getenv("PUBLIC") == "1" and (
+        len(data) > 16000 or not name.lower().endswith((".txt", ".md"))
+    ):
+        raise HTTPException(413, "Public demo accepts TXT or MD up to 16 KB")
     parts = list(split(extract(name, data)))
     digest = hashlib.sha256(data).hexdigest()
     with db() as c:
@@ -227,7 +232,7 @@ def ask(q: Query, owner: int = Depends(user)):
     start = time.monotonic()
     hits = [h for h in search(q, owner) if h["score"] >= 0.32][:3]
     answer, usage = (
-        models.answer(q.question, hits)
+        models.answer(q.question, hits, q.lang)
         if hits
         else ("Недостаточно информации в документах.", {})
     )
@@ -237,7 +242,12 @@ def ask(q: Query, owner: int = Depends(user)):
         evidence = set(re.findall(r"\w+", " ".join(h["body"] for h in hits).casefold()))
         meaningful = {w for w in words if len(w) >= 4 or w.isdigit()}
         numbers = {w for w in words if w.isdigit()}
-        if not numbers <= evidence or not (meaningful or set(words)) & evidence:
+        if not numbers <= evidence or (
+            len(words) == 1
+            and not (meaningful or set(words)) & evidence
+            and any(ord(ch) > 127 for ch in answer)
+            == any(ord(ch) > 127 for ch in hits[0]["body"])
+        ):
             answer = "Недостаточно информации в документах."
     thread = q.thread or uuid4()
     if answer.startswith("Недостаточно") or answer.lower().startswith(
@@ -267,7 +277,16 @@ def ask(q: Query, owner: int = Depends(user)):
 
 @app.get("/")
 def home():
-    return FileResponse(Path(__file__).with_name("index.html"))
+    path = Path(__file__).with_name("index.html")
+    if os.getenv("PUBLIC") == "1":
+        from fastapi.responses import HTMLResponse
+
+        return HTMLResponse(
+            path.read_text()
+            .replace(".txt,.pdf,.md", ".txt,.md")
+            .replace("PDF, TXT", "TXT (16 KB)")
+        )
+    return FileResponse(path)
 
 
 requests = deque()
@@ -291,4 +310,8 @@ async def throttle(request, call_next):
             if len(requests) >= 60:
                 return JSONResponse({"detail": "Try again in one minute"}, 429)
             requests.append(now)
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response

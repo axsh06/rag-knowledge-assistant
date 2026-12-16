@@ -1,9 +1,12 @@
 """Compare passage size and exact phrase reranking on the same flat text."""
 
-import json, math
-from .benchmark import cases
+import json
+import math
+
 from app.documents import split
 from app.models import embed
+
+from .benchmark import cases
 
 
 def vectors(items):
