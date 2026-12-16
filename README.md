@@ -39,7 +39,7 @@ flowchart LR
 - POST /documents accepts multipart file uploads. UTF-8 TXT and Markdown count as one page. PDFs require a text layer. Limits are 5 MB, 100 pages and 100,000 characters. Failed indexing rolls back. SHA-256 prevents duplicate work.
 - GET /documents lists indexed files. DELETE /documents/{id} removes passages with a cascading foreign key.
 - POST /search takes JSON such as `{"question":"When does support open?","hybrid":false}`. Add an integer doc to restrict the search. Exact cosine search returns five hits. Hybrid mode adds a capped PostgreSQL full-text bonus.
-- POST /ask passes up to three hits scoring at least 0.32 to the model. The threshold is a heuristic. Source excerpts come directly from stored text. They allow manual verification and do not prove every generated claim. The browser keeps history until reload or deletion. Each question is independent.
+- POST /ask passes up to three hits scoring at least 0.32 to the model. The threshold is a heuristic. Replies of up to six words require lexical overlap and matching numeric tokens. This can reject paraphrases and miss unsupported claims. Source excerpts come directly from stored text. They allow manual verification and do not prove every generated claim. The browser keeps history until reload or deletion. Each question is independent.
 
 ## Reproduce the evaluation
 
@@ -58,8 +58,8 @@ The integration tests substitute model responses and exercise real PostgreSQL. T
 
 | Retrieval | Recall@3 | MRR@5 | Median search |
 |---|---:|---:|---:|
-| Dense | 29/30 | 0.942 | 19 ms |
-| Hybrid | 29/30 | 0.942 | 23 ms |
+| Dense | 29/30 | 0.942 | 20 ms |
+| Hybrid | 29/30 | 0.942 | 22 ms |
 
 Dense remains the default. On ten additional generation prompts, eight responses contained the expected string. The model incorrectly denied that support hours and library hours were present. This small substring check cannot measure factual accuracy in general. [Raw answers, latency and token counts](evaluation/results.json). Local inference incurred no external API charges. Hardware and energy costs were not measured.
 

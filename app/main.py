@@ -1,5 +1,6 @@
 import hashlib
 import os
+import re
 import time
 from collections import deque
 from contextlib import asynccontextmanager
@@ -125,6 +126,14 @@ def ask(q: Query):
         if hits
         else ("Недостаточно информации в документах.", {})
     )
+    # Require direct textual support for short factual replies.
+    words = re.findall(r"\w+", answer.casefold())
+    if hits and len(words) <= 6:
+        evidence = set(re.findall(r"\w+", " ".join(h["body"] for h in hits).casefold()))
+        meaningful = {w for w in words if len(w) >= 4 or w.isdigit()}
+        numbers = {w for w in words if w.isdigit()}
+        if not numbers <= evidence or not (meaningful or set(words)) & evidence:
+            answer = "Недостаточно информации в документах."
     return {
         "answer": answer,
         "sources": hits,
