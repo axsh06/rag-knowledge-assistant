@@ -3,237 +3,782 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Atlas · Поиск по документам</title>
+  /><title>Atlas · 2.0</title>
   <style>
     * {
       box-sizing: border-box;
     }
     body {
       margin: 0;
-      background: #f8f8f4;
-      color: #1b3935;
-      font: 16px/1.55 system-ui;
-      display: grid;
-      grid-template-columns: 295px 1fr;
-      min-height: 100dvh;
-    }
-    aside {
-      background: #e6eee8;
-      padding: 32px 24px;
-    }
-    strong {
-      font: bold 32px Georgia;
-    }
-    main {
-      max-width: 840px;
-      width: 100%;
-      margin: auto;
-      padding: 6vw 32px;
-    }
-    h1 {
-      font: normal clamp(34px, 5vw, 60px)/1.05 Georgia;
-      letter-spacing: -1.8px;
+      color: #292b27;
+      background: #fdfcf9;
+      font: 15px/1.5 system-ui;
     }
     button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    select,
     label {
-      background: #15594e;
-      color: white;
+      cursor: pointer;
+    }
+    button,
+    select {
+      background: none;
       border: 0;
       border-radius: 10px;
-      padding: 13px;
-      cursor: pointer;
-      font: inherit;
-    }
-    label {
-      display: block;
-      text-align: center;
+      padding: 9px 12px;
     }
     button:hover,
-    label:hover {
-      background: #287567;
+    select:hover {
+      background: #e9e7df;
     }
-    form,
-    article {
-      background: white;
-      padding: 16px;
-      border: 1px solid #d2ddd4;
-      border-radius: 18px;
-      margin: 20px 0;
+    .primary {
+      background: #ba4526;
+      color: white;
+      font-weight: 600;
     }
-    textarea {
-      border: 0;
-      resize: vertical;
-      width: 100%;
-      font: inherit;
-      padding: 8px;
-      min-height: 88px;
+    .primary:hover {
+      background: #963416;
     }
-    select {
-      width: 57%;
-      padding: 10px;
-      border: 0;
-      background: #eef4ef;
-      border-radius: 10px;
+    button:disabled {
+      opacity: 0.55;
     }
-    form div,
-    aside div div {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    h1,
+    h2,
+    p {
+      margin: 0 0 14px;
+    }
+    h1 {
+      font: normal clamp(32px, 4vw, 52px)/1.15 Georgia;
+      letter-spacing: -1.4px;
     }
     small,
-    summary {
-      color: #42746b;
+    .muted {
+      color: #686961;
+      font-size: 13px;
+    }
+    small {
+      display: block;
+      margin: 20px 0 9px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: bold 30px Georgia;
+      letter-spacing: -1px;
+    }
+    .logo i {
+      display: inline-block;
+      background: repeating-linear-gradient(
+        115deg,
+        #bd4929 0 6px,
+        transparent 6px 9px
+      );
+      width: 37px;
+      height: 33px;
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+    .logo span {
+      font: 12px system-ui;
+      letter-spacing: 0;
+      border: 1px solid #cccabe;
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+    #language {
+      position: absolute;
+      right: 18px;
+      top: 17px;
+      z-index: 2;
+    }
+    #gate {
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .cover {
+      background: #222f2b;
+      color: #fdf9e8;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 9%;
+      overflow: hidden;
+    }
+    .cover svg {
+      width: 100%;
+      max-height: 38vh;
+      margin-bottom: 40px;
+    }
+    .cover p {
+      color: #c6d1ca;
+      max-width: 450px;
+    }
+    #loginForm {
+      width: min(360px, 85%);
+      margin: auto;
+      padding: 60px 0;
+    }
+    #loginForm .logo {
+      margin-bottom: 42px;
+    }
+    input {
+      display: block;
+      width: 100%;
+      background: white;
+      padding: 13px;
+      border: 1px solid #d7d6cf;
+      border-radius: 10px;
+      margin: 6px 0 18px;
+    }
+    #loginForm button,
+    aside > .primary {
+      width: 100%;
+      padding: 13px;
+    }
+    #workspace {
+      display: grid;
+      grid-template-columns: 278px minmax(0, 1fr);
+      height: 100dvh;
+    }
+    aside {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f2f1eb;
+      border-right: 1px solid #e7e5db;
+      padding: 25px 18px;
+      overflow: auto;
+    }
+    aside .logo {
+      margin: 0 6px 16px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .row button:first-child {
+      flex: 1;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .active {
+      background: #e2e1d8;
+    }
+    .account {
+      margin-top: auto;
+      border-top: 1px solid #dbdbd4;
+      padding-top: 16px;
+      overflow-wrap: anywhere;
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    header {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 18px 100px 18px 24px;
+      border-bottom: 1px solid #eeede8;
+    }
+    #scope {
+      max-width: 60%;
+      text-overflow: ellipsis;
+    }
+    #usageBtn {
+      margin-left: auto;
+    }
+    #feed {
+      flex: 1;
+      overflow: auto;
+      padding: 24px;
+    }
+    .wrap {
+      max-width: 770px;
+      margin: auto;
+    }
+    #intro {
+      margin: 9vh auto 20px;
+      text-align: center;
+    }
+    #intro svg {
+      width: 140px;
+      height: 95px;
+      margin-bottom: 22px;
+    }
+    #intro p {
+      color: #686961;
+      font-size: 17px;
+    }
+    .outline {
+      border: 1px solid #d8d6cd;
+      background: white;
+    }
+    footer {
+      padding: 16px 5% 26px;
+    }
+    .box {
+      background: white;
+      border: 1px solid #d7d5cb;
+      border-radius: 21px;
+      padding: 14px;
+      box-shadow: 0 6px 28px #3329130b;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      resize: none;
+      padding: 8px;
+      border: 0;
+      background: none;
+      outline: none;
+    }
+    .box:focus-within {
+      border-color: #bb634c;
+    }
+    .box button {
+      margin-left: auto;
+      font-size: 20px;
+      width: 45px;
+    }
+    .box label {
+      font-size: 14px;
+      padding: 6px;
+    }
+    .bubble {
+      background: #efeee7;
+      border-radius: 18px;
+      padding: 12px 17px;
+      width: fit-content;
+      max-width: 88%;
+      margin: 28px 0 24px auto;
+    }
+    article {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 16px;
+    }
+    details {
+      border: 1px solid #e1ded4;
+      border-radius: 10px;
+      padding: 11px;
+      margin: 6px 0;
+      font-size: 14px;
     }
     summary {
       cursor: pointer;
+      color: #8a391e;
     }
-    p,
-    details {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
+    dialog {
+      border: 0;
+      border-radius: 20px;
+      padding: 28px;
+      width: min(470px, 92%);
+      background: #fdfcf9;
     }
-    aside div div {
-      border-bottom: 1px solid #cad7ce;
-      overflow-wrap: anywhere;
-      padding: 10px 0;
+    dialog::backdrop {
+      background: #19201e55;
     }
-    aside button {
-      background: transparent;
-      color: #345;
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      padding: 15px 0;
+      border-bottom: 1px solid #ddd;
     }
-    button:disabled {
-      opacity: 0.5;
+    .metric b {
+      color: #b43f20;
     }
-    @media (max-width: 720px) {
-      body {
-        display: block;
+    #notice {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #263d35;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 10px;
+      z-index: 5;
+    }
+    #notice:empty,
+    [hidden],
+    #menu {
+      display: none !important;
+    }
+    @media (max-width: 760px) {
+      .cover {
+        display: none;
       }
-      aside,
-      main {
-        padding: 20px;
+      #gate,
+      #workspace {
+        grid-template-columns: 100%;
       }
-      aside p {
-        margin: 6px;
+      aside {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 80%;
+        z-index: 3;
+        display: none;
+        box-shadow: 0 0 0 100vw #1114;
+      }
+      aside.open {
+        display: flex;
+      }
+      #menu {
+        display: block !important;
+      }
+      header {
+        padding: 16px 77px 16px 4px;
+        gap: 0;
+        font-size: 13px;
+      }
+      #scope {
+        max-width: 42%;
+      }
+      #feed {
+        padding: 12px;
+      }
+      #intro {
+        margin: 5vh auto;
+      }
+      #language {
+        right: 5px;
+        top: 13px;
+      }
+      #usageBtn {
+        padding: 6px;
+      }
+      footer {
+        padding: 10px;
       }
     }
   </style>
-  <aside>
-    <strong>◈ Atlas</strong>
-    <p>Моя библиотека</p>
-    <label
-      >＋ Добавить документ<input
-        id="file"
-        type="file"
-        hidden
-        accept=".txt,.md,.pdf" /></label
-    ><small>PDF, TXT или MD · до 5 МБ</small>
-    <div id="list"></div>
-  </aside>
-  <main>
-    <small>ATLAS &nbsp; / &nbsp; ПОИСК ПО ДОКУМЕНТАМ</small>
-    <h1>Что вы хотите узнать?</h1>
-    <p>
-      Загрузите документ и задайте вопрос. Под ответом можно проверить найденные
-      фрагменты.
-    </p>
-    <section id="historyBox"></section>
-    <form>
-      <textarea
-        required
-        maxlength="600"
-        id="question"
-        placeholder="Например, когда открывается служба поддержки?"
-      ></textarea>
-      <div>
-        <select aria-label="Документ" id="scope"></select
-        ><button id="send">Спросить ↑</button>
-      </div>
+  <select id="language" aria-label="Language">
+    <option value="ru">RU</option>
+    <option value="kk">ҚАЗ</option>
+    <option value="en">EN</option>
+  </select>
+  <section id="gate">
+    <div class="cover">
+      <svg viewBox="0 0 400 240" id="art" aria-hidden="true"></svg>
+      <h1 data-t="hero"></h1>
+      <p data-t="subtitle"></p>
+    </div>
+    <form id="loginForm">
+      <div class="logo"><i></i>Atlas<span>2.0</span></div>
+      <h2 id="authTitle"></h2>
+      <label
+        ><span data-t="username"></span
+        ><input
+          id="login"
+          autocomplete="username"
+          required
+          pattern="[a-zA-Z0-9_.\-]{3,40}"
+          placeholder="atlas_user" /></label
+      ><label
+        ><span data-t="password"></span
+        ><input
+          id="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          minlength="10"
+          maxlength="128" /></label
+      ><button class="primary" id="authBtn"></button
+      ><button type="button" id="toggle"></button
+      ><small data-t="warning"></small>
     </form>
-    <p role="status" id="statusBox"></p>
-  </main>
+  </section>
+  <section hidden id="workspace">
+    <aside id="side">
+      <div class="logo"><i></i>Atlas<span>2.0</span></div>
+      <button class="primary" data-t="newChat" id="newChat"></button>
+      <section>
+        <small data-t="files"></small
+        ><button class="outline" data-t="upload" id="add"></button
+        ><input type="file" id="file" hidden accept=".txt,.pdf,.md" />
+        <div id="files"></div>
+        <small data-t="recent"></small>
+        <div id="threads"></div>
+      </section>
+      <div class="account">
+        <b id="account"></b><br /><button data-t="logout" id="logout"></button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button id="menu">☰</button
+        ><select id="scope" aria-label="Documents"></select
+        ><button id="usageBtn" data-t="stats"></button>
+      </header>
+      <div id="feed">
+        <div class="wrap">
+          <div id="intro">
+            <div id="symbol"></div>
+            <h1 data-t="hero"></h1>
+            <p data-t="subtitle"></p>
+            <button id="sample" class="outline" data-t="sample"></button>
+          </div>
+          <div id="messages"></div>
+        </div>
+      </div>
+      <footer>
+        <form id="composer" class="wrap box">
+          <textarea id="question" required maxlength="600" rows="2"></textarea>
+          <div class="row">
+            <label for="file" data-t="attach"></label
+            ><button class="primary" id="send" aria-label="Send">↑</button>
+          </div>
+        </form>
+      </footer>
+    </main>
+  </section>
+  <dialog id="analytics">
+    <button style="float: right" onclick="this.parentElement.close()">×</button>
+    <h2 data-t="stats"></h2>
+    <div id="metrics"></div>
+    <small data-t="basis"></small>
+  </dialog>
+  <div id="notice" role="status"></div>
   <script>
-    const el = (tag, text) => {
-      let e = document.createElement(tag);
-      e.textContent = text;
-      return e;
+    const $ = (id) => document.getElementById(id),
+      node = (tag, text) => {
+        let e = document.createElement(tag);
+        e.textContent = text;
+        return e;
+      };
+    for (let i = 0; i < 19; i++)
+      $("art").innerHTML +=
+        '<path d="M' +
+        (12 + i * 5) +
+        " " +
+        (130 + i * 5) +
+        " L200 " +
+        (9 + i * 6) +
+        " L" +
+        (388 - i * 5) +
+        " " +
+        (130 + i * 5) +
+        ' L200 237 Z" fill="none" stroke="' +
+        (i < 9 ? "#e57c53" : "#c1b696") +
+        '" stroke-width="2"/>';
+    $("symbol").innerHTML = $("art").outerHTML.replace('id="art"', "");
+    const copy = {
+      hero: [
+        "Спросите у документов",
+        "Құжаттарға сұрақ қойыңыз",
+        "Ask your documents",
+      ],
+      subtitle: [
+        "Получайте ответы со ссылками на страницы оригинала.",
+        "Жауаптарды түпнұсқа беттеріне сілтемелермен алыңыз.",
+        "Check each answer against the original pages.",
+      ],
+      username: [
+        "Логин · 3–40 латинских символов",
+        "Логин · 3–40 латын таңбасы",
+        "Username · 3–40 Latin characters",
+      ],
+      password: [
+        "Пароль · от 10 символов",
+        "Құпиясөз · кемінде 10 таңба",
+        "Password · 10 characters minimum",
+      ],
+      login: ["Войти", "Кіру", "Sign in"],
+      register: ["Создать аккаунт", "Тіркелу", "Create account"],
+      warning: [
+        "Демо. Используйте только тестовые данные и уникальный пароль.",
+        "Демо. Тек сынақ деректері мен бірегей құпиясөзді пайдаланыңыз.",
+        "Demo. Use sample data and a unique password only.",
+      ],
+      newChat: ["＋ Новый чат", "＋ Жаңа чат", "＋ New chat"],
+      files: ["БИБЛИОТЕКА", "КІТАПХАНА", "LIBRARY"],
+      upload: ["＋ Загрузить файл", "＋ Файл жүктеу", "＋ Upload file"],
+      recent: ["ИСТОРИЯ", "ТАРИХ", "HISTORY"],
+      logout: ["Выйти", "Шығу", "Sign out"],
+      stats: ["Аналитика", "Талдау", "Analytics"],
+      sample: ["Попробовать на примере →", "Мысалды көру →", "Try a sample →"],
+      attach: [
+        "＋ PDF, TXT или MD",
+        "＋ PDF, TXT немесе MD",
+        "＋ PDF, TXT or MD",
+      ],
+      all: ["Все документы", "Барлық құжаттар", "All documents"],
+      ask: ["Задайте вопрос…", "Сұрақ қойыңыз…", "Ask a question…"],
+      pending: ["Обработка…", "Өңделуде…", "Working…"],
+      remove: ["Удалить?", "Жою керек пе?", "Delete?"],
+      chats: ["Чаты", "Чаттар", "Chats"],
+      questions: ["Запросы", "Сұрақтар", "Queries"],
+      tokens: ["Токены чата", "Чат токендері", "Chat tokens"],
+      latency: ["Среднее время, мс", "Орташа уақыт, мс", "Mean latency, ms"],
+      basis: [
+        "По сохранённым диалогам",
+        "Сақталған чаттар бойынша",
+        "Based on saved chats",
+      ],
+      example: [
+        "Библиотека открывается в 09:30. Книги выдают на 14 дней.",
+        "Кітапхана сағат 09:30-да ашылады. Кітаптар 14 күнге беріледі.",
+        "The library opens at 09:30. Books may be borrowed for 14 days.",
+      ],
+      prompt: [
+        "Во сколько открывается библиотека?",
+        "Кітапхана сағат нешеде ашылады?",
+        "When does the library open?",
+      ],
+      error: [
+        "Проверьте логин и пароль",
+        "Логин мен құпиясөзді тексеріңіз",
+        "Check your username and password",
+      ],
+      taken: ["Логин уже занят", "Логин бос емес", "Username already taken"],
     };
-    async function api(path, options) {
-      let r = await fetch(path, options),
-        data = await r.json();
-      if (!r.ok) throw Error(JSON.stringify(data.detail));
-      return data;
+    let lang = localStorage.lang || "ru",
+      action = "login",
+      thread = null,
+      turns = [],
+      docs = [],
+      profile,
+      busy = false;
+    const t = (k) => copy[k][["ru", "kk", "en"].indexOf(lang)];
+    function translate() {
+      document.documentElement.lang = lang;
+      $("language").value = lang;
+      document
+        .querySelectorAll("[data-t]")
+        .forEach((e) => (e.textContent = t(e.dataset.t)));
+      $("authTitle").textContent = $("authBtn").textContent = t(action);
+      $("toggle").textContent = t(action == "login" ? "register" : "login");
+      $("question").placeholder = t("ask");
+      if (profile) render();
     }
+    $("language").onchange = (e) => {
+      lang = localStorage.lang = e.target.value;
+      translate();
+    };
+    $("toggle").onclick = () => {
+      action = action == "login" ? "register" : "login";
+      $("password").autocomplete =
+        action == "login" ? "current-password" : "new-password";
+      translate();
+    };
+    async function api(url, method = "GET", data) {
+      let opts = { method };
+      if (data instanceof FormData) opts.body = data;
+      else if (data) {
+        opts.headers = { "Content-Type": "application/json" };
+        opts.body = JSON.stringify(data);
+      }
+      let r = await fetch(url, opts);
+      if (r.status === 401 && profile) location.reload();
+      let result = await r.json();
+      if (!r.ok)
+        throw Error(
+          r.status === 401
+            ? t("error")
+            : r.status === 409
+              ? t("taken")
+              : JSON.stringify(result.detail),
+        );
+      return result;
+    }
+    let timer;
     async function run(fn) {
-      statusBox.textContent = "Обработка…";
-      send.disabled = file.disabled = true;
+      if (busy) return;
+      busy = true;
+      clearTimeout(timer);
+      $("notice").textContent = t("pending");
+      $("send").disabled = true;
       try {
         await fn();
-        statusBox.textContent = "";
+        $("notice").textContent = "";
       } catch (e) {
-        statusBox.textContent = e.message;
+        $("notice").textContent = e.message;
+        timer = setTimeout(() => ($("notice").textContent = ""), 5000);
       } finally {
-        send.disabled = file.disabled = false;
+        busy = false;
+        $("send").disabled = false;
       }
     }
     async function refresh() {
-      let docs = await api("/documents");
-      list.replaceChildren();
-      scope.replaceChildren(new Option("Все документы", ""));
-      for (let d of docs) {
-        let row = el("div", d.name),
-          del = el("button", "×");
-        del.title = "Удалить " + d.name;
-        del.onclick = () =>
-          confirm(del.title + "?") &&
-          run(async () => {
-            await api("/documents/" + d.id, { method: "DELETE" });
-            historyBox.replaceChildren();
-            await refresh();
-          });
-        row.append(del);
-        list.append(row);
-        scope.add(new Option(d.name, d.id));
-      }
+      [profile, docs, turns] = await Promise.all(
+        ["/profile", "/documents", "/history"].map((x) => api(x)),
+      );
+      $("gate").hidden = true;
+      $("workspace").hidden = false;
+      render();
     }
-    file.onchange = () =>
-      run(async () => {
-        let b = new FormData();
-        b.append("file", file.files[0]);
-        file.value = "";
-        let d = await api("/documents", { method: "POST", body: b });
-        await refresh();
-        scope.value = d.id;
-      });
-    document.querySelector("form").onsubmit = (e) => {
+    $("loginForm").onsubmit = (e) => {
       e.preventDefault();
       run(async () => {
-        let q = question.value,
-          r = await api("/ask", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              question: q,
-              doc: Number(scope.value) || null,
-            }),
-          });
-        let a = el("article", "");
-        a.append(el("b", q), el("p", r.answer));
-        for (let s of r.sources) {
-          let d = el("details", "");
-          d.append(
-            el("summary", s.name + " · стр. " + s.page),
-            el("p", s.body),
-          );
-          a.append(d);
-        }
-        a.append(el("small", r.model + " · " + r.elapsed_ms + " мс"));
-        historyBox.append(a);
-        question.value = "";
-        a.scrollIntoView();
+        await api("/auth/" + action, "POST", {
+          login: $("login").value,
+          password: $("password").value,
+        });
+        $("password").value = "";
+        await refresh();
       });
     };
-    run(refresh);
+    function row(target, name, open, remove, active) {
+      let r = node("div", ""),
+        b = node("button", name),
+        x = node("button", "×");
+      r.className = "row" + (active ? " active" : "");
+      b.onclick = () => {
+        if (!busy) {
+          open();
+          $("side").classList.remove("open");
+        }
+      };
+      x.title = t("remove");
+      x.onclick = () =>
+        confirm(t("remove") + " " + name) &&
+        run(async () => {
+          await remove();
+          await refresh();
+        });
+      r.append(b, x);
+      $(target).append(r);
+    }
+    function render() {
+      $("account").textContent = profile.login;
+      $("files").replaceChildren();
+      $("threads").replaceChildren();
+      $("messages").replaceChildren();
+      let scope = $("scope"),
+        prev = scope.value;
+      scope.replaceChildren(new Option(t("all"), ""));
+      for (let d of docs) {
+        scope.add(new Option(d.name, d.id));
+        row(
+          "files",
+          d.name,
+          () => {
+            scope.value = d.id;
+            render();
+          },
+          () => api("/documents/" + d.id, "DELETE"),
+          prev == d.id,
+        );
+      }
+      scope.value = docs.some((d) => d.id == prev) ? prev : "";
+      let groups = new Map();
+      for (let item of turns) {
+        if (!groups.has(item.thread)) groups.set(item.thread, item.question);
+        if (item.thread !== thread) continue;
+        let r = item.result,
+          a = node("article", ""),
+          q = node("div", item.question);
+        q.className = "bubble";
+        a.append(q, node("p", r.answer));
+        for (let h of r.sources) {
+          let d = node("details", "");
+          d.append(node("summary", h.name + " · " + h.page), node("p", h.body));
+          a.append(d);
+        }
+        a.append(node("small", r.model + " · " + r.elapsed_ms + " ms"));
+        $("messages").append(a);
+      }
+      for (let [id, name] of [...groups].reverse())
+        row(
+          "threads",
+          name,
+          () => {
+            thread = id;
+            render();
+          },
+          async () => {
+            await api("/history/" + id, "DELETE");
+            if (thread === id) thread = null;
+          },
+          id === thread,
+        );
+      $("intro").hidden = !!thread;
+      $("feed").scrollTop = $("feed").scrollHeight;
+      $("metrics").replaceChildren();
+      for (let k of ["chats", "questions", "tokens", "latency"]) {
+        let m = node("div", t(k));
+        m.className = "metric";
+        m.append(node("b", profile[k]));
+        $("metrics").append(m);
+      }
+    }
+    $("menu").onclick = () => $("side").classList.add("open");
+    document.querySelector("main").addEventListener("click", (e) => {
+      if (e.target.id != "menu") $("side").classList.remove("open");
+    });
+    $("newChat").onclick = () => {
+      if (!busy) {
+        thread = null;
+        $("question").value = "";
+        $("side").classList.remove("open");
+        render();
+      }
+    };
+    $("logout").onclick = () =>
+      run(async () => {
+        await api("/session", "DELETE");
+        location.reload();
+      });
+    $("usageBtn").onclick = () => $("analytics").showModal();
+    $("scope").onchange = render;
+    async function upload(f) {
+      let data = new FormData();
+      data.append("file", f);
+      let d = await api("/documents", "POST", data);
+      await refresh();
+      $("scope").value = d.id;
+      $("side").classList.remove("open");
+      render();
+    }
+    $("add").onclick = () => $("file").click();
+    $("file").onchange = (e) => {
+      let f = e.target.files[0];
+      if (f) run(() => upload(f));
+      e.target.value = "";
+    };
+    async function ask() {
+      let q = $("question");
+      if (!q.value.trim()) return;
+      let r = await api("/ask", "POST", {
+        question: q.value,
+        doc: Number($("scope").value) || null,
+        thread,
+        lang,
+      });
+      thread = r.thread;
+      q.value = "";
+      await refresh();
+    }
+    $("sample").onclick = () =>
+      run(async () => {
+        await upload(new File([t("example")], "Atlas-" + lang + ".txt"));
+        $("question").value = t("prompt");
+        await ask();
+      });
+    $("composer").onsubmit = (e) => {
+      e.preventDefault();
+      run(ask);
+    };
+    $("question").onkeydown = (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        $("composer").requestSubmit();
+      }
+    };
+    translate();
+    api("/profile")
+      .then(refresh)
+      .catch(() => {});
   </script>
 </html>
