@@ -1,5 +1,13 @@
 # Atlas 2.0 · Multilingual document Q&A
 
+**[Open the free browser demo](https://axsh06.github.io/rag-knowledge-assistant/)** · Choose your language and select **Try a sample**. No account or running developer machine is required.
+
+The GitHub Pages edition runs entirely in the visitor’s browser. It ranks matching sentences by word prefixes and shows the original passages. Optional Qwen2.5 0.5B generation uses Transformers.js and downloads a large model on first use. PDF parsing and AI require external libraries. If generation fails, the app labels the search fallback. Files and conversations stay in browser local storage, subject to browser quotas. Clear data before leaving a shared device. Use synthetic documents for this demo.
+
+The full edition below adds accounts, PostgreSQL, semantic search and the larger server-side model. Its benchmark scores apply only to that edition.
+
+## Full edition
+
 A FastAPI and pgvector workspace for asking questions in English, Russian and Kazakh. Each answer includes the retrieved passages, page numbers and elapsed time. Users can resume saved conversations, inspect token usage and check the underlying evidence.
 
 ![Atlas workspace](preview.png)
