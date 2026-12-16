@@ -1,0 +1,78 @@
+{
+  "encoder": "qwen3-embedding:0.6b",
+  "model": "qwen2.5:3b",
+  "cases": [
+    {
+      "lang": "ru",
+      "question": "Во сколько открывается библиотека?",
+      "expected": "09:30",
+      "answer": "Библиотека открывается в 09:30.",
+      "top1": true,
+      "matched": true
+    },
+    {
+      "lang": "kk",
+      "question": "Асханада түскі астың бағасы қанша?",
+      "expected": "950",
+      "answer": "950 теңге",
+      "top1": true,
+      "matched": true
+    },
+    {
+      "lang": "en",
+      "question": "How often does the airport bus run?",
+      "expected": "25",
+      "answer": "The airport bus runs every 25 minutes.",
+      "top1": true,
+      "matched": true
+    },
+    {
+      "lang": "en",
+      "question": "When does the library open?",
+      "expected": "09:30",
+      "answer": "The library opens at 09:30.",
+      "top1": true,
+      "matched": true
+    },
+    {
+      "lang": "ru",
+      "question": "Сколько стоит обед в столовой?",
+      "expected": "950",
+      "answer": "Түскі ас 950 төңгеге тұрады.",
+      "top1": true,
+      "matched": true
+    },
+    {
+      "lang": "kk",
+      "question": "Әуежайға автобус неше минут сайын жүреді?",
+      "expected": "25",
+      "answer": "Әуежайға автобус 25 минут сайын жүреді.",
+      "top1": true,
+      "matched": true
+    },
+    {
+      "lang": "ru",
+      "question": "Сколько стоит билет в музей?",
+      "expected": null,
+      "answer": "Недостаточно информации в документах.",
+      "top1": null,
+      "matched": true
+    },
+    {
+      "lang": "en",
+      "question": "What is the capital of Brazil?",
+      "expected": null,
+      "answer": "Insufficient evidence.",
+      "top1": null,
+      "matched": true
+    },
+    {
+      "lang": "kk",
+      "question": "Мектептің мекенжайы қандай?",
+      "expected": null,
+      "answer": "Құжаттарда ақпарат жеткіліксіз.",
+      "top1": null,
+      "matched": true
+    }
+  ]
+}

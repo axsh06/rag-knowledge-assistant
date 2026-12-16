@@ -1,0 +1,97 @@
+{
+  "encoder": "qwen3-embedding:0.6b",
+  "model": "qwen2.5:3b",
+  "questions": 30,
+  "dense": {
+    "recall@3": 1.0,
+    "MRR@5": 1.0,
+    "median_ms": 31
+  },
+  "hybrid": {
+    "recall@3": 1.0,
+    "MRR@5": 1.0,
+    "median_ms": 41
+  },
+  "generation": [
+    {
+      "topic": "Support desk",
+      "expected": "9 AM",
+      "answer": "The document states that the Support desk opens at 9 AM.",
+      "matched": true,
+      "ms": 586,
+      "tokens": 104
+    },
+    {
+      "topic": "Library",
+      "expected": "8 PM",
+      "answer": "The document says the Library closes at 8 PM.",
+      "matched": true,
+      "ms": 472,
+      "tokens": 98
+    },
+    {
+      "topic": "Annual leave",
+      "expected": "24",
+      "answer": "Annual leave lasts 24 days.",
+      "matched": true,
+      "ms": 422,
+      "tokens": 99
+    },
+    {
+      "topic": "Travel reimbursement",
+      "expected": "receipts",
+      "answer": "The document says that travel reimbursement requires receipts.",
+      "matched": true,
+      "ms": 438,
+      "tokens": 96
+    },
+    {
+      "topic": "Guest WiFi",
+      "expected": "12",
+      "answer": "Guest WiFi expires after 12 hours.",
+      "matched": true,
+      "ms": 416,
+      "tokens": 97
+    },
+    {
+      "topic": "Parking",
+      "expected": "5",
+      "answer": "Parking costs 5 dollars.",
+      "matched": true,
+      "ms": 363,
+      "tokens": 90
+    },
+    {
+      "topic": "Lunch",
+      "expected": "noon",
+      "answer": "Lunch starts at noon.",
+      "matched": true,
+      "ms": 343,
+      "tokens": 92
+    },
+    {
+      "topic": "Laptop replacement",
+      "expected": "3",
+      "answer": "The document says that Laptop replacement occurs every 3 years.",
+      "matched": true,
+      "ms": 476,
+      "tokens": 102
+    },
+    {
+      "topic": "Training budget",
+      "expected": "800",
+      "answer": "The document says the training budget is 800 dollars.",
+      "matched": true,
+      "ms": 502,
+      "tokens": 101
+    },
+    {
+      "topic": "Remote work",
+      "expected": "Friday",
+      "answer": "Remote work is allowed on Fridays.",
+      "matched": true,
+      "ms": 376,
+      "tokens": 95
+    }
+  ]
+}
